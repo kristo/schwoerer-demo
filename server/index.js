@@ -66,6 +66,7 @@ app.delete('/api/faqs/:id', async (request, response) => {
 
 app.post('/api/chat', async (request, response) => {
   const question = typeof request.body?.question === 'string' ? request.body.question : ''
+  const lang = request.body?.lang === 'de' ? 'de' : 'en'
 
   if (!question.trim()) {
     response.status(400).json({
@@ -78,7 +79,7 @@ app.post('/api/chat', async (request, response) => {
   try {
     const persistentFaqs = listFaqs()
     const retrieval = await retrieveSemanticContext(question, persistentFaqs)
-    const aiResult = await generateAiAnswer(question, retrieval.matches, fallbackAnswer)
+    const aiResult = await generateAiAnswer(question, retrieval.matches, fallbackAnswer, lang)
 
     response.json({
       answer: aiResult.answer,

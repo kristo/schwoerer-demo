@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import './App.css'
 import logo from '/logo.png'
 import { starterQuestions } from './data/knowledge'
+import { detectLang, translations } from './i18n'
+import type { Lang } from './i18n'
 import {
   addFaq,
   askRetriever,
@@ -25,24 +27,19 @@ type CustomFaq = {
 
 type RetrieverState = 'loading' | 'ready' | 'error'
 
-const baseGreeting =
-  'Hello, I can answer common questions about Hotel Schwoerer in Lenzkirch. Ask about rooms, the restaurant, location, parking, Wi-Fi, or contact details.'
-
-const fallbackAnswer =
-  'I do not have a precise answer for that yet. Please contact Hotel Schwoerer directly at +49 7653 219 or hotel.schwoerer@t-online.de, or add a custom answer in the admin panel.'
-
 function App() {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { id: 1, role: 'assistant', text: baseGreeting },
+  const [lang, setLang] = useState<Lang>(detectLang)
+  const t = translations[lang]
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    { id: 1, role: 'assistant', text: translations[detectLang()].greeting },
   ])
   const [question, setQuestion] = useState('')
   const [customFaqs, setCustomFaqs] = useState<CustomFaq[]>([])
   const [faqQuestion, setFaqQuestion] = useState('')
   const [faqAnswer, setFaqAnswer] = useState('')
   const [retrieverState, setRetrieverState] = useState<RetrieverState>('loading')
-  const [retrieverMessage, setRetrieverMessage] = useState(
-    'Loading semantic search model for better answers...',
-  )
+  const [retrieverMessage, setRetrieverMessage] = useState<string>(() => translations[detectLang()].retrieverLoading)
   const [llmMessage, setLlmMessage] = useState('')
   const [faqError, setFaqError] = useState('')
   const [isAnswering, setIsAnswering] = useState(false)
@@ -74,9 +71,7 @@ function App() {
         }
 
         setRetrieverState('error')
-        setRetrieverMessage(
-          'Semantic API is unreachable. Start the backend server to enable retrieval.',
-        )
+        setRetrieverMessage(t.retrieverError)
       }
     }
 
@@ -89,7 +84,14 @@ function App() {
         window.clearTimeout(pollTimer)
       }
     }
-  }, [])
+  }, [t.retrieverError])
+
+  const toggleLang = () => {
+    const next: Lang = lang === 'en' ? 'de' : 'en'
+    setLang(next)
+    setMessages([{ id: Date.now(), role: 'assistant', text: translations[next].greeting }])
+    setRetrieverMessage(translations[next].retrieverLoading)
+  }
 
   const handleAsk = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -110,8 +112,8 @@ function App() {
     setIsAnswering(true)
 
     try {
-      const response = await askRetriever(trimmedQuestion)
-      const answer = response.answer || fallbackAnswer
+      const response = await askRetriever(trimmedQuestion, lang)
+      const answer = response.answer || t.fallback
 
       setMessages((currentMessages) => [
         ...currentMessages,
@@ -120,12 +122,10 @@ function App() {
     } catch {
       setMessages((currentMessages) => [
         ...currentMessages,
-        { id: userMessageId + 1, role: 'assistant', text: fallbackAnswer },
+        { id: userMessageId + 1, role: 'assistant', text: t.fallback },
       ])
       setRetrieverState('error')
-      setRetrieverMessage(
-        'Semantic retrieval failed during the request. The fallback answer is being used instead.',
-      )
+      setRetrieverMessage(t.retrieverFailed)
     } finally {
       setIsAnswering(false)
     }
@@ -149,7 +149,7 @@ function App() {
       setFaqQuestion('')
       setFaqAnswer('')
     } catch {
-      setFaqError('Could not save FAQ. Please try again.')
+      setFaqError(t.faqSaveError)
     }
   }
 
@@ -160,7 +160,7 @@ function App() {
       await deleteFaq(faqId)
       setCustomFaqs((currentFaqs) => currentFaqs.filter((faq) => faq.id !== faqId))
     } catch {
-      setFaqError('Could not delete FAQ. Please try again.')
+      setFaqError(t.faqDeleteError)
     }
   }
 
@@ -170,14 +170,16 @@ function App() {
         <div className="logo-container">
           <img src={logo} alt="Hotel Schwoerer" className="hero-logo" />
         </div>
-        <p className="eyebrow">Hotel Schwoerer assistant</p>
-        <h1>Simple hotel Q and A chat for your guests.</h1>
-        <p className="hero-copy">
-          This demo answers questions from the public hotel website and lets an admin
-          add custom answers for the most common requests.
-        </p>
-        <div className="chip-row" aria-label="Suggested questions">
-          {starterQuestions.map((suggestion) => (
+        <div className="hero-top-row">
+          <p className="eyebrow">{t.eyebrow}</p>
+          <button type="button" className="lang-toggle" onClick={toggleLang}>
+            {t.langToggle}
+          </button>
+        </div>
+        <h1>{t.heroTitle}</h1>
+        <p className="hero-copy">{t.heroCopy}</p>
+        <div className="chip-row" aria-label={t.suggestedLabel}>
+          {starterQuestions[lang].map((suggestion) => (
             <button
               key={suggestion}
               type="button"
@@ -189,12 +191,11 @@ function App() {
           ))}
         </div>
         <div className="hotel-card">
-          <p>Knows details about:</p>
+          <p>{t.knowsTitle}</p>
           <ul>
-            <li>Location and nearby Black Forest attractions</li>
-            <li>Room amenities and stay details</li>
-            <li>Restaurant, regional cuisine, and fondue season</li>
-            <li>Parking, Wi-Fi, e-bikes, accessibility, and contact info</li>
+            {t.knowsItems.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
           </ul>
         </div>
       </section>
@@ -203,8 +204,8 @@ function App() {
         <div className="panel chat-panel">
           <div className="panel-header">
             <div>
-              <p className="panel-label">Guest chat</p>
-              <h2>Ask the bot</h2>
+              <p className="panel-label">{t.chatLabel}</p>
+              <h2>{t.chatTitle}</h2>
             </div>
             <p className={`status-pill ${retrieverState}`}>{retrieverMessage}</p>
             {llmMessage ? <p className="llm-note">{llmMessage}</p> : null}
@@ -214,7 +215,7 @@ function App() {
             {messages.map((message) => (
               <article key={message.id} className={`message ${message.role}`}>
                 <span className="message-role">
-                  {message.role === 'assistant' ? 'Bot' : 'Guest'}
+                  {message.role === 'assistant' ? t.roleBot : t.roleGuest}
                 </span>
                 <p>{message.text}</p>
               </article>
@@ -223,21 +224,21 @@ function App() {
 
           <form className="ask-form" onSubmit={handleAsk}>
             <label className="field-label" htmlFor="guest-question">
-              Question
+              {t.questionLabel}
             </label>
             <div className="composer-row">
               <input
                 id="guest-question"
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
-                placeholder="For example: Is there parking and Wi-Fi?"
+                placeholder={t.questionPlaceholder}
               />
               <button
                 type="submit"
                 className="primary-button"
                 disabled={isAnswering}
               >
-                {isAnswering ? 'Searching...' : 'Ask bot'}
+                {isAnswering ? t.askingButton : t.askButton}
               </button>
             </div>
           </form>
@@ -246,44 +247,42 @@ function App() {
         <aside className="panel admin-panel">
           <div className="panel-header">
             <div>
-              <p className="panel-label">Admin overrides</p>
-              <h2>Add custom answers</h2>
+              <p className="panel-label">{t.adminLabel}</p>
+              <h2>{t.adminTitle}</h2>
             </div>
           </div>
 
           <form className="admin-form" onSubmit={handleAddFaq}>
             <label className="field-label" htmlFor="faq-question">
-              Common question
+              {t.faqQuestionLabel}
             </label>
             <input
               id="faq-question"
               value={faqQuestion}
               onChange={(event) => setFaqQuestion(event.target.value)}
-              placeholder="Do you allow late check-in?"
+              placeholder={t.faqQuestionPlaceholder}
             />
 
             <label className="field-label" htmlFor="faq-answer">
-              Answer
+              {t.faqAnswerLabel}
             </label>
             <textarea
               id="faq-answer"
               value={faqAnswer}
               onChange={(event) => setFaqAnswer(event.target.value)}
               rows={5}
-              placeholder="Yes, late check-in is possible if guests contact reception in advance."
+              placeholder={t.faqAnswerPlaceholder}
             />
 
             <button type="submit" className="primary-button full-width">
-              Save answer
+              {t.saveButton}
             </button>
           </form>
 
           <div className="faq-list">
             {faqError ? <p className="empty-state">{faqError}</p> : null}
             {customFaqs.length === 0 ? (
-              <p className="empty-state">
-                No custom answers yet.
-              </p>
+              <p className="empty-state">{t.noFaqs}</p>
             ) : (
               customFaqs.map((faq) => (
                 <article key={faq.id} className="faq-item">
@@ -294,7 +293,7 @@ function App() {
                     className="secondary-button"
                     onClick={() => handleDeleteFaq(faq.id)}
                   >
-                    Delete
+                    {t.deleteButton}
                   </button>
                 </article>
               ))

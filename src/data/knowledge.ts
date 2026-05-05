@@ -5,13 +5,22 @@ export type KnowledgeEntry = {
   keywords: string[]
 }
 
-export const starterQuestions = [
-  'Where is the hotel located?',
-  'What room amenities are included?',
-  'Is there parking and Wi-Fi?',
-  'How can I contact the hotel?',
-  'Tell me about the restaurant.',
-]
+export const starterQuestions: Record<'en' | 'de', string[]> = {
+  en: [
+    'Where is the hotel located?',
+    'What room amenities are included?',
+    'Is there parking and Wi-Fi?',
+    'How can I contact the hotel?',
+    'Tell me about the restaurant.',
+  ],
+  de: [
+    'Wo liegt das Hotel?',
+    'Was ist in den Zimmern enthalten?',
+    'Gibt es Parkplätze und WLAN?',
+    'Wie kann ich das Hotel erreichen?',
+    'Was gibt es im Restaurant?',
+  ],
+}
 
 export const knowledgeBase: KnowledgeEntry[] = [
   {

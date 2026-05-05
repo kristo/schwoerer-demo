@@ -46,6 +46,7 @@ export const getRetrieverHealth = async (): Promise<HealthResponse> => {
 
 export const askRetriever = async (
   question: string,
+  lang: 'en' | 'de' = 'en',
 ): Promise<ChatResponse> => {
   const response = await fetch('/api/chat', {
     method: 'POST',
@@ -54,6 +55,7 @@ export const askRetriever = async (
     },
     body: JSON.stringify({
       question,
+      lang,
     }),
   })
 

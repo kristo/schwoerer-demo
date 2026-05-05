@@ -41,7 +41,7 @@ const getOutputText = (payload) => {
   return textParts.join('\n').trim()
 }
 
-const generateAiAnswer = async (question, contextMatches, fallbackAnswer) => {
+const generateAiAnswer = async (question, contextMatches, fallbackAnswer, lang = 'en') => {
   if (!process.env.OPENAI_API_KEY) {
     return {
       answer: contextMatches[0]?.answer ?? fallbackAnswer,
@@ -57,8 +57,14 @@ const generateAiAnswer = async (question, contextMatches, fallbackAnswer) => {
     )
     .join('\n\n')
 
+  const langInstruction =
+    lang === 'de'
+      ? 'Always respond in German (Deutsch).'
+      : 'Always respond in English.'
+
   const prompt = [
     'You are a helpful hotel assistant for Hotel Schwoerer in Lenzkirch.',
+    langInstruction,
     'Answer only from the provided context. If context is insufficient, say you are not sure and provide contact details: +49 7653 219, hotel.schwoerer@t-online.de.',
     'Keep the answer concise and friendly.',
     '',
