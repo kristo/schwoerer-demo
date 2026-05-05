@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm:dev:web\" \"npm:dev:api\"",
+    "dev": "concurrently \"npm:dev:web\" \"npm:dev:api\" --host",
     "dev:web": "vite",
     "dev:api": "node --watch server/index.js",
     "start:api": "node server/index.js",

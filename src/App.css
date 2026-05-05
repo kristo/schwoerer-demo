@@ -16,6 +16,22 @@
   box-shadow: var(--shadow);
 }
 
+.logo-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  background: rgba(28, 43, 39, 0.95);
+  border-radius: 20px;
+}
+
+.hero-logo {
+  height: 120px;
+  width: auto;
+  object-fit: contain;
+}
+
 .eyebrow,
 .panel-label,
 .message-role {
@@ -91,13 +107,20 @@
   box-shadow: var(--shadow);
 }
 
-.chat-panel,
+.chat-panel {
+  padding: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .admin-panel {
   padding: 1.4rem;
 }
 
 .panel-header {
   margin-bottom: 1rem;
+  flex-shrink: 0;
 }
 
 .status-pill {
@@ -132,9 +155,11 @@
 .message-list {
   display: grid;
   gap: 0.9rem;
-  max-height: 30rem;
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   padding-right: 0.25rem;
+  margin-bottom: 1rem;
 }
 
 .message {
@@ -158,7 +183,11 @@
   margin-top: 0.45rem;
 }
 
-.ask-form,
+.ask-form {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
 .admin-form {
   margin-top: 1.2rem;
 }

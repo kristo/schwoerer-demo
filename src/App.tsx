@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import './App.css'
+import logo from '/logo.png'
 import { starterQuestions } from './data/knowledge'
 import {
   addFaq,
@@ -166,6 +167,9 @@ function App() {
   return (
     <main className="app-shell">
       <section className="hero-panel">
+        <div className="logo-container">
+          <img src={logo} alt="Hotel Schwoerer" className="hero-logo" />
+        </div>
         <p className="eyebrow">Hotel Schwoerer assistant</p>
         <h1>Simple hotel Q and A chat for your guests.</h1>
         <p className="hero-copy">
