@@ -149,6 +149,13 @@
   flex-shrink: 0;
 }
 
+.panel-header-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -302,6 +309,28 @@ textarea {
   padding: 1rem;
   border-radius: 20px;
   background: rgba(244, 237, 224, 0.64);
+}
+
+.widget-shell {
+  padding: 0;
+  min-height: 100vh;
+}
+
+.widget-grid {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.widget-shell .chat-panel {
+  min-height: 100vh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: rgba(255, 251, 245, 0.98);
+}
+
+.widget-shell .message-list {
+  max-height: none;
 }
 
 @media (max-width: 960px) {

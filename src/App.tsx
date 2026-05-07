@@ -26,20 +26,44 @@ type CustomFaq = {
 }
 
 type RetrieverState = 'loading' | 'ready' | 'error'
+type AppMode = 'full' | 'admin' | 'widget'
+
+const getInitialMode = (): AppMode => {
+  const modeParam = new URLSearchParams(window.location.search).get('mode')
+  if (modeParam === 'admin' || modeParam === 'widget') {
+    return modeParam
+  }
+
+  return 'full'
+}
+
+const getInitialLang = (): Lang => {
+  const langParam = new URLSearchParams(window.location.search).get('lang')
+  if (langParam === 'de' || langParam === 'en') {
+    return langParam
+  }
+
+  return detectLang()
+}
 
 function App() {
-  const [lang, setLang] = useState<Lang>(detectLang)
+  const [mode] = useState<AppMode>(getInitialMode)
+  const showHero = mode === 'full'
+  const showAdmin = mode !== 'widget'
+  const [lang, setLang] = useState<Lang>(getInitialLang)
   const t = translations[lang]
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
-    { id: 1, role: 'assistant', text: translations[detectLang()].greeting },
+    { id: 1, role: 'assistant', text: translations[getInitialLang()].greeting },
   ])
   const [question, setQuestion] = useState('')
   const [customFaqs, setCustomFaqs] = useState<CustomFaq[]>([])
   const [faqQuestion, setFaqQuestion] = useState('')
   const [faqAnswer, setFaqAnswer] = useState('')
   const [retrieverState, setRetrieverState] = useState<RetrieverState>('loading')
-  const [retrieverMessage, setRetrieverMessage] = useState<string>(() => translations[detectLang()].retrieverLoading)
+  const [retrieverMessage, setRetrieverMessage] = useState<string>(
+    () => translations[getInitialLang()].retrieverLoading,
+  )
   const [llmMessage, setLlmMessage] = useState('')
   const [faqError, setFaqError] = useState('')
   const [isAnswering, setIsAnswering] = useState(false)
@@ -51,7 +75,6 @@ function App() {
     const loadHealth = async () => {
       try {
         const health = await getRetrieverHealth()
-        const faqs = await getFaqs()
 
         if (!isActive) {
           return
@@ -60,7 +83,16 @@ function App() {
         setRetrieverState(health.retriever.state)
         setRetrieverMessage(health.retriever.message)
         setLlmMessage(health.llm.message)
-        setCustomFaqs(faqs)
+
+        if (showAdmin) {
+          const faqs = await getFaqs()
+
+          if (!isActive) {
+            return
+          }
+
+          setCustomFaqs(faqs)
+        }
 
         if (health.retriever.state === 'loading') {
           pollTimer = window.setTimeout(loadHealth, 1500)
@@ -84,7 +116,7 @@ function App() {
         window.clearTimeout(pollTimer)
       }
     }
-  }, [t.retrieverError])
+  }, [showAdmin, t.retrieverError])
 
   const toggleLang = () => {
     const next: Lang = lang === 'en' ? 'de' : 'en'
@@ -165,8 +197,9 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
-      <section className="hero-panel">
+    <main className={`app-shell ${mode === 'widget' ? 'widget-shell' : ''}`}>
+      {showHero ? (
+        <section className="hero-panel">
         <div className="logo-container">
           <img src={logo} alt="Hotel Schwoerer" className="hero-logo" />
         </div>
@@ -198,14 +231,22 @@ function App() {
             ))}
           </ul>
         </div>
-      </section>
+        </section>
+      ) : null}
 
-      <section className="workspace-grid">
+      <section className={`workspace-grid ${mode === 'widget' ? 'widget-grid' : ''}`}>
         <div className="panel chat-panel">
           <div className="panel-header">
-            <div>
-              <p className="panel-label">{t.chatLabel}</p>
-              <h2>{t.chatTitle}</h2>
+            <div className="panel-header-main">
+              <div>
+                <p className="panel-label">{t.chatLabel}</p>
+                <h2>{t.chatTitle}</h2>
+              </div>
+              {!showHero ? (
+                <button type="button" className="lang-toggle" onClick={toggleLang}>
+                  {t.langToggle}
+                </button>
+              ) : null}
             </div>
             <p className={`status-pill ${retrieverState}`}>{retrieverMessage}</p>
             {llmMessage ? <p className="llm-note">{llmMessage}</p> : null}
@@ -244,7 +285,7 @@ function App() {
           </form>
         </div>
 
-        <aside className="panel admin-panel">
+        {showAdmin ? <aside className="panel admin-panel">
           <div className="panel-header">
             <div>
               <p className="panel-label">{t.adminLabel}</p>
@@ -299,7 +340,7 @@ function App() {
               ))
             )}
           </div>
-        </aside>
+        </aside> : null}
       </section>
     </main>
   )
